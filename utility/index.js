@@ -73,7 +73,7 @@ class Utility {
 			params = params ? [ params ] : [];
 		// A new array. This used to unshift onto the caller's own params, so a
 		// params array reused across calls grew by one url each time.
-		return [ url, ...params ].join('/');
+		return [ url, ...params.map(param => encodeURIComponent(String(param))) ].join('/');
 	}
 
 	// An id generator is required. It defaults to library_id_nanoid above, and

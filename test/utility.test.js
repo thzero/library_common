@@ -138,6 +138,12 @@ describe('Utility.formatUrlParams', () => {
 		assert.equal(Utility.formatUrlParams('base', 'x'), 'base/x');
 		assert.equal(Utility.formatUrlParams('base', null), 'base');
 	});
+
+	it('encodes each param as a single path segment', () => {
+		assert.equal(Utility.formatUrlParams('users', '../admin/users?x='), 'users/..%2Fadmin%2Fusers%3Fx%3D');
+		assert.equal(Utility.formatUrlParams('news/latest', 1700000000000), 'news/latest/1700000000000');
+		assert.equal(Utility.formatUrl({ url: 'base', params: [ 'a b', '#c' ] }), 'base/a%20b/%23c');
+	});
 });
 
 describe('Utility.selectBlank', () => {
