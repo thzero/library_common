@@ -42,6 +42,19 @@ describe('ChecksumUtility.checksumUpdateComplete', () => {
 	});
 });
 
+describe('ChecksumUtility input', () => {
+	it('hands crypto a string, so distinct inputs cannot collide on "[object Object]"', async () => {
+		const seen = [];
+		const recording = { async checksum(value) { seen.push(value); return String(value); } };
+		const state = newState();
+		await ChecksumUtility.checksumUpdateComplete(recording, state, () => {}, 'one', { a: 1 });
+		await ChecksumUtility.checksumUpdateComplete(recording, state, () => {}, 'two', { b: 2 });
+
+		assert.ok(seen.every(value => typeof value === 'string'));
+		assert.equal(Object.keys(state.checksumLastUpdate).length, 2);
+	});
+});
+
 describe('ChecksumUtility.checksumUpdateCheck', () => {
 	it('is false when nothing has been recorded', async () => {
 		assert.equal(await ChecksumUtility.checksumUpdateCheck(crypto, newState(), () => {}, 'n', {}), false);

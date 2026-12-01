@@ -18,6 +18,15 @@
     "url": "https://github.com/thzero/library_common/issues"
   },
   "homepage": "https://github.com/thzero/library_common#readme",
+  "files": [
+    "data/",
+    "errors/",
+    "response/",
+    "utility/",
+    "constants.js",
+    "openSource.js",
+    "SECURITY.md"
+  ],
   "engines": {
     "node": ">=22"
   },

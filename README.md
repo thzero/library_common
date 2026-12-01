@@ -64,8 +64,8 @@ paged results. `response/responseParam.js` — the parameter type `param` builds
 import '@thzero/library_common/utility/string.js';
 ```
 
-Import it **before** anything that calls them. `Utility.isDev` and much of the
-framework use `String.isNullOrEmpty`, so a module graph that reaches those before
+Import it **before** anything that calls them. Much of the framework uses
+`String.isNullOrEmpty`, so a module graph that reaches those before
 this import fails with `String.isNullOrEmpty is not a function`. The framework's
 boot does this first; anything running outside boot — a test, a script — has to
 do it itself.
@@ -103,6 +103,14 @@ only.
 `isNull(value)` is exactly `value === null || value === undefined`. It does
 **not** treat an empty array or an empty string as null, so `isNotNull([])` is
 `true`.
+
+`formatUrl` and `formatUrlParams` accept relative urls only. A url that starts
+with a scheme (`https:`, `javascript:`) or with `//` throws an `Error`. Each param
+is encoded as one path segment, and a param that is `.` or `..`, before or after
+decoding, throws.
+
+`isDev` is `true` only when `process.env.NODE_ENV` is `dev` or `development`. An
+unset or empty `NODE_ENV`, or no `process` at all, counts as not dev.
 
 ### `utility/moment.js` — `MomentUtility`
 

@@ -144,6 +144,51 @@ describe('Utility.formatUrlParams', () => {
 		assert.equal(Utility.formatUrlParams('news/latest', 1700000000000), 'news/latest/1700000000000');
 		assert.equal(Utility.formatUrl({ url: 'base', params: [ 'a b', '#c' ] }), 'base/a%20b/%23c');
 	});
+
+	it('rejects \'.\' and \'..\' params, also when encoded', () => {
+		for (const param of [ '.', '..', '%2e', '%2E%2e', '.%2e', '%252e%252e' ])
+			assert.throws(() => Utility.formatUrlParams('admin/news', param), Error, param);
+		assert.throws(() => Utility.formatUrl({ url: 'admin/news', params: [ 'a', '..' ] }), Error);
+		assert.equal(Utility.formatUrlParams('admin/news', '...'), 'admin/news/...');
+		assert.equal(Utility.formatUrlParams('admin/news', 'a.b'), 'admin/news/a.b');
+		assert.equal(Utility.formatUrlParams('admin/news', '%zz'), 'admin/news/%25zz');
+	});
+});
+
+describe('Utility.formatUrl', () => {
+	it('rejects absolute and protocol-relative urls', () => {
+		for (const url of [ 'https://evil.example/x', 'http:evil', 'javascript:alert(1)', '//evil.example', '\\\\evil.example', ' //evil.example', '/\t/evil.example' ]) {
+			assert.throws(() => Utility.formatUrl(url), Error, url);
+			assert.throws(() => Utility.formatUrlParams(url, 'a'), Error, url);
+			assert.throws(() => Utility.formatUrl({ url, params: [ 'a' ] }), Error, url);
+		}
+	});
+
+	it('returns a relative url as is', () => {
+		assert.equal(Utility.formatUrl('admin/news'), 'admin/news');
+		assert.equal(Utility.formatUrl('/admin/news?x=http://a'), '/admin/news?x=http://a');
+	});
+});
+
+describe('Utility.randomKeyGen', () => {
+	it('returns an integer in [0, 1e11)', () => {
+		for (let i = 0; i < 100; i++) {
+			const value = Utility.randomKeyGen();
+			assert.ok(Number.isInteger(value));
+			assert.ok(value >= 0 && value < 100000000000);
+		}
+	});
+
+	it('does not use Math.random', () => {
+		const original = Math.random;
+		Math.random = () => { throw new Error('Math.random used'); };
+		try {
+			assert.doesNotThrow(() => Utility.randomKeyGen());
+		}
+		finally {
+			Math.random = original;
+		}
+	});
 });
 
 describe('Utility.selectBlank', () => {
@@ -182,5 +227,52 @@ describe('Utility.isDev', () => {
 		const first = Utility.isDev;
 		assert.equal(typeof first, 'boolean');
 		assert.equal(Utility.isDev, first);
+	});
+
+	const resolve = (env) => {
+		const original = process.env.NODE_ENV;
+		const cached = Utility._isDev;
+		if (env === undefined)
+			delete process.env.NODE_ENV;
+		else
+			process.env.NODE_ENV = env;
+		Utility._isDev = null;
+		try {
+			return Utility.isDev;
+		}
+		finally {
+			if (original === undefined)
+				delete process.env.NODE_ENV;
+			else
+				process.env.NODE_ENV = original;
+			Utility._isDev = cached;
+		}
+	};
+
+	it('treats an unset or empty NODE_ENV as not dev', () => {
+		assert.equal(resolve(undefined), false);
+		assert.equal(resolve(''), false);
+		assert.equal(resolve('  '), false);
+	});
+
+	it('is dev only for dev or development', () => {
+		assert.equal(resolve('development'), true);
+		assert.equal(resolve('DEV'), true);
+		assert.equal(resolve('production'), false);
+		assert.equal(resolve('test'), false);
+	});
+
+	it('is not dev when process is not defined', () => {
+		const original = globalThis.process;
+		const cached = Utility._isDev;
+		Utility._isDev = null;
+		try {
+			globalThis.process = undefined;
+			assert.equal(Utility.isDev, false);
+		}
+		finally {
+			globalThis.process = original;
+			Utility._isDev = cached;
+		}
 	});
 });

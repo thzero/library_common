@@ -62,18 +62,19 @@ class Utility {
 	}
 
 	static formatUrl(url) {
-		let urlF = url;
 		if (!(typeof url === 'string' || url instanceof String))
-			urlF = Utility.formatUrlParams(url.url, url.params);
-		return urlF;
+			return Utility.formatUrlParams(url.url, url.params);
+		Utility._checkRelativeUrl(url);
+		return url;
 	}
 
 	static formatUrlParams(url, params) {
+		Utility._checkRelativeUrl(url);
 		if (!Array.isArray(params))
 			params = params ? [ params ] : [];
 		// A new array. This used to unshift onto the caller's own params, so a
 		// params array reused across calls grew by one url each time.
-		return [ url, ...params.map(param => encodeURIComponent(String(param))) ].join('/');
+		return [ url, ...params.map(param => Utility._formatUrlParam(param)) ].join('/');
 	}
 
 	// An id generator is required. It defaults to library_id_nanoid above, and
@@ -109,12 +110,20 @@ class Utility {
 	// process.env read goes through a native interceptor on every access.
 	static get isDev() {
 		if (Utility._isDev === null) {
-			let value = process.env.NODE_ENV;
-			if (String.isNullOrEmpty(value))
-				Utility._isDev = true;
+			let value = null;
+			// process.env.NODE_ENV stays a literal expression so bundlers can replace
+			// it; a typeof process check would be false in the browser before that
+			try {
+				value = process.env.NODE_ENV;
+			}
+			catch {
+				value = null;
+			}
+			if ((typeof value !== 'string') || (value.trim() === ''))
+				Utility._isDev = false;
 			else {
-				value = value.toLowerCase();
-				Utility._isDev = ((value === 'dev') || (value === 'development'));
+				const env = value.trim().toLowerCase();
+				Utility._isDev = ((env === 'dev') || (env === 'development'));
 			}
 		}
 		return Utility._isDev;
@@ -201,7 +210,9 @@ class Utility {
 	static randomKeyGen() {
 		const high = 100000000000;
 		const low = 0;
-		return Math.floor(Math.random() * (high - low) + low);
+		const words = globalThis.crypto.getRandomValues(new Uint32Array(2));
+		const random = ((words[0] % 0x200000) * 0x100000000 + words[1]) / 0x20000000000000;
+		return Math.floor(random * (high - low) + low);
 	}
 
 	static removeNulls(array) {
@@ -396,6 +407,35 @@ class Utility {
 		result.push(object);
 		return result;
 	}
+
+	static _checkRelativeUrl(url) {
+		if (url === null || url === undefined)
+			return;
+		const value = String(url).replace(/[\t\n\r]/g, '').trim();
+		if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) || /^[/\\]{2}/.test(value))
+			throw new Error('Invalid url: only relative urls are allowed.');
+	}
+
+	static _formatUrlParam(param) {
+		let value = String(param);
+		for (let i = 0; i < 3; i++) {
+			if (Utility._dotSegments.has(value))
+				throw new Error('Invalid url param: \'.\' and \'..\' are not allowed.');
+			let decoded;
+			try {
+				decoded = decodeURIComponent(value);
+			}
+			catch {
+				break;
+			}
+			if (decoded === value)
+				break;
+			value = decoded;
+		}
+		return encodeURIComponent(String(param));
+	}
+
+	static _dotSegments = new Set([ '.', '..' ]);
 
 	static _isDev = null;
 
