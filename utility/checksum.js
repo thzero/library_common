@@ -5,7 +5,7 @@ class ChecksumUtility {
 		const internal = {};
 		internal.name = name;
 		internal.params = params;
-		const checksum = await crypto.checksum(internal);
+		const checksum = await crypto.checksum(JSON.stringify(internal));
 
 		const temp = state.checksumLastUpdate[checksum];
 		if (!temp) {
@@ -37,7 +37,7 @@ class ChecksumUtility {
 		const internal = {};
 		internal.name = name;
 		internal.params = params;
-		const checksum = await crypto.checksum(internal);
+		const checksum = await crypto.checksum(JSON.stringify(internal));
 		state.checksumLastUpdate[checksum] = LibraryMomentUtility.getTimestamp();
 		commit('setCheckumLastUpdate', state.checksumLastUpdate);
 	}
