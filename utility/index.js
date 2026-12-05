@@ -208,11 +208,8 @@ class Utility {
 	}
 
 	static randomKeyGen() {
-		const high = 100000000000;
-		const low = 0;
-		const words = globalThis.crypto.getRandomValues(new Uint32Array(2));
-		const random = ((words[0] % 0x200000) * 0x100000000 + words[1]) / 0x20000000000000;
-		return Math.floor(random * (high - low) + low);
+		const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+		return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 	}
 
 	static removeNulls(array) {

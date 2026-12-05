@@ -23,13 +23,6 @@ export default () => {
         },
         {
             category: 'client',
-            name: 'dayjs-plugin-utc',
-            url: 'https://github.com/guisturdy/dayjs-plugin-utc',
-            licenseName: 'MIT',
-            licenseUrl: 'https://github.com/guisturdy/dayjs-plugin-utc/blob/master/LICENSE'
-        },
-        {
-            category: 'client',
             name: 'lodash-es',
             url: 'https://github.com/lodash/lodash',
             licenseName: 'MIT',
@@ -55,13 +48,6 @@ export default () => {
             url: 'https://github.com/iamkun/dayjs',
             licenseName: 'MIT',
             licenseUrl: 'https://github.com/iamkun/dayjs/blob/dev/LICENSE'
-        },
-        {
-            category: 'server',
-            name: 'dayjs-plugin-utc',
-            url: 'https://github.com/guisturdy/dayjs-plugin-utc',
-            licenseName: 'MIT',
-            licenseUrl: 'https://github.com/guisturdy/dayjs-plugin-utc/blob/master/LICENSE'
         },
         {
             category: 'server',

@@ -24,6 +24,10 @@ class BaseUserData extends Data {
 		this.roles = requested.roles;
 	}
 
+	_protectedKeys() {
+		return [ ...super._protectedKeys(), 'planId', 'roles' ];
+	}
+
 	_initUserSettings() {
 		throw new NotImplementedError();
 	}

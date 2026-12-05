@@ -171,12 +171,30 @@ describe('Utility.formatUrl', () => {
 });
 
 describe('Utility.randomKeyGen', () => {
-	it('returns an integer in [0, 1e11)', () => {
+	it('returns 128 random bits as 32 hex characters', () => {
+		const values = new Set();
 		for (let i = 0; i < 100; i++) {
 			const value = Utility.randomKeyGen();
-			assert.ok(Number.isInteger(value));
-			assert.ok(value >= 0 && value < 100000000000);
+			assert.match(value, /^[0-9a-f]{32}$/);
+			values.add(value);
 		}
+		assert.equal(values.size, 100);
+	});
+
+	it('draws 16 bytes from the CSPRNG', () => {
+		const original = globalThis.crypto.getRandomValues;
+		let requested = 0;
+		globalThis.crypto.getRandomValues = (array) => {
+			requested += array.byteLength;
+			return original.call(globalThis.crypto, array);
+		};
+		try {
+			Utility.randomKeyGen();
+		}
+		finally {
+			globalThis.crypto.getRandomValues = original;
+		}
+		assert.equal(requested, 16);
 	});
 
 	it('does not use Math.random', () => {

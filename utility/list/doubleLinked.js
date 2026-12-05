@@ -7,6 +7,9 @@ class DoubleLinkedList {
 	}
 
 	add(processId, proxy) {
+		if (this._map.has(processId))
+			this.remove(processId);
+
 		const node = { processId: processId, proxy: proxy };
 		this._map.set(processId, node);
 
