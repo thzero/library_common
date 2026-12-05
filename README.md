@@ -152,6 +152,11 @@ instance.
 `value.map(requested)` whose result looks discarded is correct here, unlike
 `Array.prototype.map`.
 
+`map` copies everything, including the identity and audit fields and, on
+`BaseUserData`, `roles` and `planId`. Use it for trusted input such as a stored
+record. For a request body use `mapFromClient`, which keeps the instance's own
+values for the keys `_protectedKeys()` returns. Subclasses can extend that list.
+
 ### `errors/notImplemented.js` — `NotImplementedError`
 
 What an abstract member throws.

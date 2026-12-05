@@ -42,6 +42,31 @@ describe('ChecksumUtility.checksumUpdateComplete', () => {
 	});
 });
 
+describe('ChecksumUtility.checksumUpdateComplete pruning', () => {
+	it('drops expired entries when a new one is recorded', async () => {
+		const state = newState();
+		await ChecksumUtility.checksumUpdateComplete(crypto, state, () => {}, 'old', { a: 1 });
+		for (const key of Object.keys(state.checksumLastUpdate))
+			state.checksumLastUpdate[key] -= (6 * 60 * 1000);
+		await ChecksumUtility.checksumUpdateComplete(crypto, state, () => {}, 'new', { b: 2 });
+		const keys = Object.keys(state.checksumLastUpdate);
+		assert.equal(keys.length, 1);
+		assert.ok(keys[0].includes('new'));
+	});
+
+	it('caps the number of entries, dropping the oldest', async () => {
+		const state = newState();
+		const max = ChecksumUtility.MaxEntries;
+		for (let i = 0; i < max; i++)
+			state.checksumLastUpdate['seed' + i] = MomentUtility.getTimestamp() - (max - i);
+		await ChecksumUtility.checksumUpdateComplete(crypto, state, () => {}, 'n', { a: 1 });
+		const keys = Object.keys(state.checksumLastUpdate);
+		assert.equal(keys.length, max);
+		assert.ok(!keys.includes('seed0'));
+		assert.equal(await ChecksumUtility.checksumUpdateCheck(crypto, state, () => {}, 'n', { a: 1 }), true);
+	});
+});
+
 describe('ChecksumUtility input', () => {
 	it('hands crypto a string, so distinct inputs cannot collide on "[object Object]"', async () => {
 		const seen = [];

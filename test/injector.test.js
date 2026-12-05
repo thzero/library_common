@@ -8,11 +8,7 @@ import NotImplementedError from '../errors/notImplemented.js';
 // The module exports a frozen singleton, so there is one registry for the whole
 // process. Clearing it between tests keeps them independent - the same thing an
 // application never does, because it registers once at boot.
-const clear = () => {
-	const di = injector.getInjector();
-	for (const key of Object.keys(di))
-		delete di[key];
-};
+const clear = () => injector._di.clear();
 
 class Thing {
 	constructor(args) {
@@ -88,6 +84,29 @@ describe('bad input', () => {
 	// treat an optional collaborator - SERVICE_DISCOVERY_RESOURCES, say - as absent.
 	it('returns null for a key that was never registered', () => {
 		assert.equal(injector.getService('nothing'), null);
+	});
+});
+
+describe('keys that name Object.prototype members', () => {
+	it('registers and resolves them like any other key', () => {
+		for (const key of [ 'constructor', 'toString', 'hasOwnProperty', '__proto__' ]) {
+			const instance = new Thing(key);
+			injector.addSingleton(key, instance);
+			assert.equal(injector.getService(key), instance, key);
+		}
+		assert.equal(injector.getServices().length, 4);
+	});
+
+	it('reports them as unregistered until they are added', () => {
+		assert.equal(injector.getService('constructor'), null);
+		assert.equal(injector.getService('toString'), null);
+		assert.equal(injector.getInjector().constructor, undefined);
+	});
+
+	it('getInjector lists registrations by key', () => {
+		injector.addService('thing', Thing);
+		assert.equal(injector.getInjector().thing.dependency, Thing);
+		assert.deepEqual(Object.keys(injector.getInjector()), [ 'thing' ]);
 	});
 });
 

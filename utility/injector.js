@@ -1,6 +1,6 @@
 class Injector {
 	constructor() {
-		this._di = {};
+		this._di = new Map();
 	}
 
 	addService(key, dependency) {
@@ -9,10 +9,10 @@ class Injector {
 		if (!dependency)
 			throw Error('Invalid injector dependency.');
 
-		if (this._di[key])
+		if (this._di.has(key))
 			return;
 
-		this._di[key] = { dependency: dependency };
+		this._di.set(key, { dependency: dependency });
 	}
 
 	addSingleton(key, dependency) {
@@ -21,21 +21,21 @@ class Injector {
 		if (!dependency)
 			throw Error('Invalid injector dependency.');
 
-		if (this._di[key])
+		if (this._di.has(key))
 			return;
 
-		this._di[key] = { key: key, singleton: true, dependency: dependency };
+		this._di.set(key, { key: key, singleton: true, dependency: dependency });
 	}
 
 	getInjector() {
-		return this._di;
+		return Object.assign(Object.create(null), Object.fromEntries(this._di));
 	}
 
 	getService(key, args) {
 		if (String.isNullOrEmpty(key))
 			throw Error(`Invalid injector key '${key}'.`);
 
-		const result = this._di[key];
+		const result = this._di.get(key);
 		if (!result)
 			return null;
 
@@ -46,11 +46,11 @@ class Injector {
 	}
 
 	getServices() {
-		return Object.values(this._di);
+		return [ ...this._di.values() ];
 	}
 
 	getSingletons() {
-		return Object.values(this._di).filter(l => l.singleton).map(l => l.dependency);
+		return [ ...this._di.values() ].filter(l => l.singleton).map(l => l.dependency);
 	}
 }
 

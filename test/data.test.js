@@ -7,6 +7,7 @@ import Data from '../data/index.js';
 import NamedData from '../data/named.js';
 import BaseNewsData from '../data/baseNews.js';
 import BaseUserData from '../data/baseUser.js';
+import Utility from '../utility/index.js';
 
 MomentUtility.initDateTime();
 
@@ -85,6 +86,102 @@ describe('map() calls super.map()', () => {
 		const news = new TestNews();
 		news.map({ sticky: true });
 		assert.equal(news.sticky, true);
+	});
+});
+
+describe('Data id is generated lazily', () => {
+	const withCountingGenerator = (fn) => {
+		const original = Utility._idGenerator;
+		let count = 0;
+		Utility.setIdGenerator({ generateId: () => `generated${++count}` });
+		try {
+			fn(() => count);
+		}
+		finally {
+			Utility.setIdGenerator(original);
+		}
+	};
+
+	it('does not generate an id until it is read', () => {
+		withCountingGenerator((count) => {
+			const data = new Data();
+			assert.equal(count(), 0);
+			assert.equal(data.id, 'generated1');
+			assert.equal(data.id, 'generated1');
+			assert.equal(count(), 1);
+		});
+	});
+
+	it('does not generate an id that map() overwrites', () => {
+		withCountingGenerator((count) => {
+			const user = new TestUser();
+			user.map({ id: 'stored' });
+			assert.equal(user.id, 'stored');
+			assert.equal(count(), 0);
+		});
+	});
+
+	it('still exposes the id as an own enumerable property', () => {
+		withCountingGenerator(() => {
+			const data = new Data();
+			assert.equal(Object.keys(data)[0], 'id');
+			assert.equal(JSON.parse(JSON.stringify(data)).id, 'generated1');
+			assert.equal({ ...data }.id, 'generated1');
+			assert.equal(Utility.cloneDeep(data).id, 'generated1');
+		});
+	});
+
+	it('can be assigned and deleted', () => {
+		const data = new Data();
+		data.id = 'assigned';
+		assert.equal(data.id, 'assigned');
+		delete data.id;
+		assert.equal('id' in data, false);
+	});
+
+	it('stays stable on a frozen record', () => {
+		const data = Object.freeze(new Data());
+		const id = data.id;
+		assert.ok(id);
+		assert.equal(data.id, id);
+	});
+});
+
+describe('mapFromClient', () => {
+	const stored = { id: 'i', createdTimestamp: 1, createdUserId: 'cu', updatedTimestamp: 2, updatedUserId: 'uu' };
+	const forged = { id: 'x', createdTimestamp: 9, createdUserId: 'xc', updatedTimestamp: 9, updatedUserId: 'xu' };
+
+	it('keeps the identity and audit fields and copies the rest', () => {
+		const named = new NamedData();
+		named.map({ ...stored, name: 'before' });
+		named.mapFromClient({ ...forged, name: 'after' });
+		assert.deepEqual(
+			[named.id, named.createdTimestamp, named.createdUserId, named.updatedTimestamp, named.updatedUserId, named.name],
+			['i', 1, 'cu', 2, 'uu', 'after']);
+	});
+
+	it('does not let a user grant itself roles or a plan', () => {
+		const user = new TestUser();
+		user.map({ ...stored, email: 'old@x', planId: 'free', roles: [ 'user' ] });
+		user.mapFromClient({ ...forged, email: 'new@x', planId: 'paid', roles: [ 'admin' ] });
+		assert.equal(user.id, 'i');
+		assert.equal(user.planId, 'free');
+		assert.deepEqual(user.roles, [ 'user' ]);
+		assert.equal(user.email, 'new@x');
+	});
+
+	it('leaves map() as the trusted path that copies everything', () => {
+		const user = new TestUser();
+		user.map({ ...stored, planId: 'paid', roles: [ 'admin' ] });
+		assert.equal(user.planId, 'paid');
+		assert.deepEqual(user.roles, [ 'admin' ]);
+	});
+
+	it('ignores a missing request', () => {
+		const user = new TestUser();
+		user.map({ ...stored, roles: [ 'user' ] });
+		user.mapFromClient(null);
+		assert.deepEqual(user.roles, [ 'user' ]);
 	});
 });
 

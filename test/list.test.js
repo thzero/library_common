@@ -50,13 +50,11 @@ describe('PriorityQueue', () => {
 		assert.equal(queue.length(), 0);
 	});
 
-	// Known defect, not yet fixed: dequeue() has no empty guard, so _swap(0, -1)
-	// runs and leaves a stray "-1" property behind. It does return undefined, so
-	// this documents the current behaviour rather than asserting it is correct.
-	it('returns undefined when empty (but see the missing empty guard)', () => {
+	it('returns undefined when empty without writing to the backing array', () => {
 		const queue = new PriorityQueue();
 		assert.equal(queue.dequeue(), undefined);
 		assert.equal(queue.length(), 0);
+		assert.deepEqual(Object.keys(queue._values), []);
 	});
 });
 
@@ -83,17 +81,22 @@ describe('DoubleLinkedList', () => {
 		assert.equal(list.decrementPointer().processId, 'c', 'wraps to tail');
 	});
 
-	// Known defect, not yet fixed: add() with an existing id overwrites the map
-	// entry but leaves the old node linked, so it can never be unlinked again.
-	it('leaks a node when the same id is added twice (known defect)', () => {
+	it('replaces the node when the same id is added twice', () => {
 		const list = new DoubleLinkedList();
 		list.add('a', 1);
-		list.add('a', 2);
-		assert.equal(list.length, 1, 'the map dedupes');
+		list.add('b', 2);
+		list.add('a', 3);
+		assert.equal(list.length, 2);
+		assert.equal(list.get('a').proxy, 3);
+
+		const seen = [];
+		for (let node = list._head; node; node = node.next)
+			seen.push(node.proxy);
+		assert.deepEqual(seen, [ 2, 3 ]);
+
 		list.remove('a');
+		list.remove('b');
 		assert.equal(list.length, 0);
-		// the orphaned first node is still linked from head; walking the chain
-		// still reaches it even though the list reports empty
-		assert.notEqual(list.pointer, null, 'orphaned node remains reachable');
+		assert.ok(!list.pointer, 'nothing remains reachable');
 	});
 });
